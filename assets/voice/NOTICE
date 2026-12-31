@@ -1,0 +1,18 @@
+Breeze TTS 2 is licensed under the BreezeBlue Research and Non-Commercial License Agreement. Copyright (c) 2026 RESONIA, INC. All Rights Reserved.
+
+Derived from Breeze TTS 2 by BreezeBlue and licensed for research and non-commercial use only.
+
+Original: https://huggingface.co/BreezeBlue/Breeze-TTS-2
+GGUF conversion and quantization: https://huggingface.co/HoppouAI/Breeze-TTS-2.cpp/tree/e4fae6493ffb8bbeacc402d1b36f18dfa18fc8d5
+The Q4_K mirror is split for transport only. No tensor changes by this repository.
+The model license is provided in licenses/Breeze-LICENSE.txt (Breeze-LICENSE.txt in release assets).
+
+Desktop pet audio credits:
+These eight MP3s are AI-generated non-commercial audio samples produced using
+Breeze TTS 2 (Q8_0) and the daily reference preset from jingjing-voice.
+Original author: 萌音nya, https://space.bilibili.com/548945918
+Original repository: https://github.com/mynya/jingjing-voice
+Reference revision: 4131495f9d3e47cd252b3da6472f94529703d761
+Changes: original pet dialogue, direction, pause trimming and level matching.
+No model weights or reference recordings are included in this voice pack.
+License copy: Breeze-LICENSE.txt in this directory.

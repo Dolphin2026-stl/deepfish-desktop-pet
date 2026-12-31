@@ -23,7 +23,7 @@
 
 </details>
 
-右键选择「陪她玩」里的 Ciallo、散步或橘发伪装，也可以单击摸头、右键投喂。语音由 [ElevenLabs](https://elevenlabs.io/) 的 Stacy（Eleven v4）合成，经过升调和分句处理，共八段，无需在线请求。右键「互动语音」可切换语音，偏好会保存。自动闲逛保持安静。
+右键选择「陪她玩」里的 Ciallo、散步或橘发伪装，也可以单击摸头、右键投喂。八段互动语音使用「鲸鲸」甜美日常音色，在本地合成，随桌宠离线播放。右键「互动语音」可切换语音，偏好会保存。自动闲逛保持安静。
 
 人设灵感来自 [Whale-chan](https://github.com/Neko3000/deepseek-whalechan) 的米饭主题，橘发是本项目的玩笑彩蛋。
 
@@ -178,6 +178,12 @@ All expression assets are bundled locally. The running app does not call Coze, a
 - 番茄钟、待办提醒和日历彩蛋
 - 多显示器边缘吸附与桌面漫步
 - 自动更新与签名安装包
+
+## 合成语音与使用范围
+
+八句互动台词采用 [@萌音nya](https://space.bilibili.com/548945918) 的 [jingjing-voice 鲸鱼娘声音项目](https://github.com/mynya/jingjing-voice) 中的日常参考音，使用 [Breeze TTS 2](https://huggingface.co/BreezeBlue/Breeze-TTS-2) 生成。角色声音为 AI 合成。仓库只包含成品音频，不附模型和参考母带。
+
+**互动音频仅限研究和非商业用途，不适用源码的 MIT 许可。** 转载时请保留原作者与原仓库链接，详见 [Breeze 许可](assets/voice/Breeze-LICENSE.txt) 和 [来源说明](assets/voice/NOTICE)。
 
 ## 许可
 

@@ -18,7 +18,7 @@
     pat: { scene: "pat", expression: "shy", icon: "♡", duration: 2350, line: "嘿嘿，再摸一下嘛。" },
     shy: { scene: "shy", expression: "shy", icon: "♡", duration: 1700, line: "好、好近……别一直盯着脸看。" },
     trip: { scene: "stranded", expression: "shock", icon: "‼", duration: 1200, line: "等等，裙摆绊住了！" },
-    feed: { scene: "feed", expression: "happy", icon: "🍚", duration: 4100, line: "哇！这么大一碗米饭，都是给我的嘛？" },
+    feed: { scene: "feed", expression: "happy", icon: "🍚", duration: 4650, line: "哇！这么大一碗米饭，都是给我的嘛？" },
     think: { scene: "work", expression: "confused", icon: "?", duration: 1500, line: "看不太懂，瞎编一个应付下用户先。" },
     smug: { scene: "smug", expression: "smug", icon: "✦", duration: 2200, line: "你还能有我聪明？" },
     angry: { scene: "angry", expression: "angry", icon: "💢", duration: 2100, line: "我操，用户彻底怒了。" },

@@ -280,7 +280,7 @@ function stopWalk(clearScene = true) {
   if (clearScene && appRoot.classList.contains("scene-walk")) setScene(null);
 }
 
-function startWalk(duration = 7200, announce = true) {
+function startWalk(duration = 7200, announce = true, manual = false) {
   stopWalk(false);
   setScene("walk");
   setExpression("happy");
@@ -325,7 +325,7 @@ function startWalk(duration = 7200, announce = true) {
     }
   };
   const token = walkTimer = setInterval(tick, 16);
-  if (announce) say(behaviorApi.formatLine("walk"), behaviorLabels.walk, 3400);
+  if (announce) say(voiceEnabled && manual ? "来追我呀，嘻嘻！" : behaviorApi.formatLine("walk"), behaviorLabels.walk, 3400);
   walkStopTimer = setTimeout(() => {
     stopWalk();
     setExpression(null);
@@ -335,7 +335,7 @@ function startWalk(duration = 7200, announce = true) {
 function runBehavior(id, options = {}) {
   const behavior = behaviorApi.getBehavior(id);
   if (id === "walk") {
-    if (currentSettings.freeWalk !== false) startWalk(behavior.duration, options.say !== false);
+    if (currentSettings.freeWalk !== false) startWalk(behavior.duration, options.say !== false, options.manual);
     return;
   }
   stopWalk(false);
@@ -581,8 +581,8 @@ window.deepFish.onCommand((command) => {
   } else {
     if (!chatPanel.hidden) closeChat();
     affect(command);
-    speak(command);
-    runBehavior(command);
+    if (command !== "walk" || currentSettings.freeWalk !== false) speak(command);
+    runBehavior(command, { manual: true });
   }
 });
 
