@@ -17,6 +17,8 @@ let petWindow;
 let settingsWindow;
 let tray;
 let store;
+let petBoundsBeforeChat;
+let voiceEnabled = true;
 let lockedAt = 0;
 let petFixedWindowSize;
 let petRequestedWindowSize = { width: 340, height: 430 };
@@ -154,6 +156,8 @@ function showPetMenu() {
     {
       label: "陪她玩",
       submenu: [
+        { label: "Ciallo～☆", click: () => petWindow.webContents.send("pet-command", "ciallo") },
+        { label: "染个橘发装 Claude", click: () => petWindow.webContents.send("pet-command", "claude") },
         { label: "出去散步", click: () => petWindow.webContents.send("pet-command", "walk") },
         { label: "让她洗碗", click: () => petWindow.webContents.send("pet-command", "wash") },
         { label: "加班喝咖啡", click: () => petWindow.webContents.send("pet-command", "coffee") },
@@ -163,6 +167,13 @@ function showPetMenu() {
       ]
     },
     { type: "separator" },
+    {
+      label: "互动语音", type: "checkbox", checked: voiceEnabled,
+      click: item => {
+        voiceEnabled = item.checked;
+        petWindow.webContents.send("pet-command", voiceEnabled ? "voice-on" : "voice-off");
+      }
+    },
     {
       label: "始终置顶",
       type: "checkbox",
@@ -186,13 +197,29 @@ function registerIpc() {
     const [x, y] = petWindow.getPosition();
     setPetBounds(x + Math.round(delta.x), y + Math.round(delta.y));
   });
+  ipcMain.on("chat-mode", (event, open) => {
+    if (!petWindow || event.sender !== petWindow.webContents || Boolean(open) === Boolean(petBoundsBeforeChat)) return;
+    const original = petBoundsBeforeChat || petWindow.getBounds();
+    const area = screen.getDisplayMatching(original).workArea;
+    const width = open ? Math.min(560, area.width) : original.width;
+    const height = open ? Math.min(680, area.height) : original.height;
+    petBoundsBeforeChat = open ? original : undefined;
+    clearTimeout(petSizeCorrectionTimer);
+    petFixedWindowSize = {width, height};
+    petRequestedWindowSize = {width, height};
+    const x = Math.max(area.x, original.x + original.width - width);
+    const y = Math.max(area.y, original.y + original.height - height);
+    petWindow.setBounds({x,y,width,height});
+    correctPetWindowSize();
+    if (open) petWindow.focus();
+  });
   ipcMain.handle("walk-pet", (_event, delta) => {
     if (!petWindow || petWindow.isDestroyed()) return { boundary: true };
     const [x, y] = petWindow.getPosition();
     const targetX = x + Math.round(delta.x);
     const targetY = y + Math.round(delta.y);
     const [nextX, nextY] = setPetBounds(targetX, targetY);
-    return { x: nextX, y: nextY, boundary: nextX !== targetX || nextY !== targetY };
+    return { x: nextX, y: nextY, moved: nextX - x, boundary: nextX === x && targetX !== x };
   });
   ipcMain.on("open-settings", createSettingsWindow);
   ipcMain.handle("settings:get", () => store.publicValue());

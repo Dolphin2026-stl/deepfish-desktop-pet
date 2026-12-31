@@ -5,6 +5,7 @@ import { fileURLToPath } from "node:url";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const required = [
+  ...["claude", "pat", "feed", "ciallo", "play"].map(id => "assets/voice/" + id + ".mp3"),
   "启动大肥鱼.cmd",
   "src/main/index.cjs",
   "src/preload.cjs",
@@ -56,6 +57,7 @@ for (const relative of required) {
 }
 
 const scripts = [
+  "src/renderer/pose.js",
   "src/main/index.cjs",
   "src/main/settings-store.cjs",
   "src/main/chat-client.cjs",

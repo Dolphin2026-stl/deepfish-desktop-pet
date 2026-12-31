@@ -34,7 +34,7 @@
       <div id="effect-layer" class="effect-layer" aria-hidden="true"></div>
       <div id="pet-stage" class="pet-stage" tabindex="0" role="button" aria-label="拖动、点击或双击大肥鱼">
         <div class="floor-shadow"></div>
-        <img id="character" class="character" src="../../assets/frames/frame-neutral.png" alt="蓝色大肥鱼桌宠">
+        <canvas id="character" class="character" width="438" height="495" aria-label="蓝色大肥鱼桌宠"></canvas>
         <div id="expression-layer" class="expression-layer" aria-hidden="true">
           <span class="eye eye-left"></span>
           <span class="eye eye-right"></span>
@@ -65,6 +65,7 @@
     <script src="../shared/circadian.js"></script>
     <script src="../shared/behaviors.js"></script>
     <script src="../shared/gesture.js"></script>
+    <script src="./pose.js"></script>
     <script src="./app.js"></script>
   </body>
 </html>

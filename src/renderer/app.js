@@ -16,7 +16,7 @@ const behaviorApi = window.DeepFishBehaviors;
 const gestureApi = window.DeepFishGestures;
 const frameAliases = { dream: "sleep", dizzy: "shock" };
 const frameSequences = {
-  ciallo: { names: ["ciallo", "ciallo-b"], interval: 420 }
+  ciallo: { names: ["neutral", "ciallo", "ciallo-b", "ciallo"], interval: [320, 1380, 850, 750] }
 };
 const frameNames = [
   "neutral", "blink", "walk", "walk-b", "wash", "work", "coffee", "toy", "sleep", "hungry",
@@ -25,7 +25,22 @@ const frameNames = [
   "startle", "goAway"
 ];
 const signaturePool = ["ciallo", "smug", "pressure", "shock", "fly", "price", "rival", "goAway", "stranded"];
+const images = {};
+
+let resumeTimer, voiceTimer, voice;
+let voiceEnabled = true;
+function speak(id, delay = 0) {
+  clearTimeout(voiceTimer);
+  voice?.pause();
+  if (!voiceEnabled || !["pat","walk","feed","ciallo","claude"].includes(id)) return;
+  voiceTimer = setTimeout(() => {
+    voice = new Audio("../../assets/voice/" + (id === "walk" ? "play" : id) + ".mp3");
+    voice.volume = .56;
+    voice.play().catch(() => {});
+  }, delay);
+}
 const behaviorLabels = {
+  claude: "伪装中",
   walk: "散步中", wash: "洗碗中", work: "认真加班", coffee: "咖啡时间", toy: "摸鱼中",
   sleep: "睡觉中", dream: "做梦中", hungry: "肚子咕咕叫", sit: "坐好了", pat: "摸摸头",
   feed: "投喂成功", shy: "害羞", trip: "绊倒了", cry: "委屈巴巴", think: "深度思考",
@@ -76,7 +91,7 @@ function restingFrame() {
 
 function setFrame(name) {
   const resolvedName = frameAliases[name] || name;
-  character.src = framePath(resolvedName);
+  drawPose(resolvedName);
   character.dataset.frame = resolvedName;
 }
 
@@ -122,9 +137,15 @@ function playBehaviorFrames(name, duration) {
 
 for (const name of frameNames) {
   const image = new Image();
+  images[name] = image;
+  image.onload = () => {
+    const active = character.dataset.frame || restingFrame();
+    if (name === active || name === "neutral") drawPose(active);
+  };
   image.src = framePath(name);
 }
 
+const drawPose = createPose(character, images);
 function removePrefixedClass(prefix) {
   for (const name of [...appRoot.classList]) {
     if (name.startsWith(prefix)) appRoot.classList.remove(name);
@@ -185,6 +206,12 @@ function dizzyStars(duration) {
 }
 
 function stopWalk(clearScene = true) {
+  clearTimeout(resumeTimer);
+  if (walkTimer) {
+    appRoot.classList.remove("action-walk");
+    setFrame(restingFrame());
+  }
+  character.style.translate = "";
   clearInterval(walkTimer);
   clearTimeout(walkStopTimer);
   walkTimer = undefined;
@@ -200,19 +227,45 @@ function startWalk(duration = 7200, announce = true) {
   setExpression("happy");
   animate("walk", duration);
   appRoot.classList.add("is-walking");
-  // Uneven timing gives the two full-body walk frames a small weight shift.
-  startFrameLoop(["walk", "walk-b", "walk-b", "walk"], [165, 235, 305, 190]);
-  if (announce) say(behaviorApi.formatLine("walk"), behaviorLabels.walk, 3400);
-  walkTimer = setInterval(async () => {
-    if (walkPending || drag || !chatPanel.hidden) return;
+  stopFramePlayback(false);
+  setFrame("walk");
+  let distance = 0;
+  let previous = performance.now();
+  let remainder = 0;
+  const tick = async () => {
+    if (walkTimer !== token || walkPending || drag || !chatPanel.hidden) return;
+    const now = performance.now();
+    const scale = currentSettings.scale || 1;
+    const travel = Math.min(48, now - previous) * .038;
+    previous = now;
+    distance += travel * 1.5;
+    remainder += travel * scale;
+    // The OS rounds transparent windows to physical pixels. Draw the fractional
+    // offset in the renderer and only move the native window in even DIP steps.
+    const step = 2 * Math.floor(remainder / 2);
+    const render = () => {
+      character.style.translate = (walkDirection * remainder / scale) + "px";
+      drawPose("walk", distance, walkDirection);
+    };
+    if (step < 2) return render();
     walkPending = true;
     try {
-      const result = await window.deepFish.walkStep({ x: walkDirection * 3, y: 0 });
-      if (result?.boundary) walkDirection *= -1;
+      const result = await window.deepFish.walkStep({ x: walkDirection * step, y: 0 });
+      if (walkTimer !== token) return;
+      if (result?.boundary) {
+        walkDirection *= -1;
+        remainder = 0;
+        distance = (66 - distance % 44) % 44;
+      } else {
+        remainder -= Math.abs(result?.moved ?? step);
+      }
+      render();
     } finally {
       walkPending = false;
     }
-  }, 48);
+  };
+  const token = walkTimer = setInterval(tick, 16);
+  if (announce) say(behaviorApi.formatLine("walk"), behaviorLabels.walk, 3400);
   walkStopTimer = setTimeout(() => {
     stopWalk();
     setExpression(null);
@@ -231,7 +284,7 @@ function runBehavior(id, options = {}) {
   animate(id, behavior.duration);
   playBehaviorFrames(id, behavior.duration);
   if (id === "dizzy") dizzyStars(behavior.duration);
-  particles(behavior.icon, ["cry", "shock", "rival"].includes(id) ? 6 : 3);
+  if (!["feed","claude"].includes(id)) particles(behavior.icon, ["cry", "shock", "rival"].includes(id) ? 6 : 3);
   if (options.say !== false) say(behaviorApi.formatLine(id), options.label || behaviorLabels[id], Math.min(5200, behavior.duration + 1800));
   clearTimeout(sceneTimer);
   sceneTimer = setTimeout(() => {
@@ -249,7 +302,7 @@ function applyClock() {
     setExpression("sleep");
     setScene("sleep");
   }
-  if (!frameTimer && !frameLoopTimer && !drag && chatPanel.hidden) setFrame(restingFrame());
+  if (!walkTimer && !frameTimer && !frameLoopTimer && !drag && chatPanel.hidden) setFrame(restingFrame());
 }
 
 function nextIdleBehavior() {
@@ -267,14 +320,14 @@ function scheduleIdle() {
   const intensity = Math.min(1.8, Math.max(.5, Number(currentSettings.behaviorIntensity) || 1));
   const delay = (15 + Math.random() * 25) * 1000 / Math.max(phase.energy * intensity, .3);
   idleTimer = setTimeout(() => {
-    if (chatPanel.hidden && !drag) runBehavior(nextIdleBehavior());
+    if (!walkTimer && !frameTimer && chatPanel.hidden && !drag) runBehavior(nextIdleBehavior());
     scheduleIdle();
   }, delay);
 }
 
 function resumeWalkAfterInteraction(id) {
   const behavior = behaviorApi.getBehavior(id);
-  setTimeout(() => {
+  resumeTimer = setTimeout(() => {
     if (currentSettings.freeWalk !== false && chatPanel.hidden && !drag) startWalk(4200, false);
   }, behavior.duration + 280);
 }
@@ -315,6 +368,8 @@ function reactToWalkHover(event) {
 
 function openChat() {
   stopWalk();
+  speak(null);
+  window.deepFish.chatMode(true);
   chatPanel.hidden = false;
   stopFramePlayback();
   speech.classList.remove("visible");
@@ -322,6 +377,7 @@ function openChat() {
 }
 
 function closeChat() {
+  window.deepFish.chatMode(false);
   chatPanel.hidden = true;
   stopFramePlayback();
   stage.focus();
@@ -425,8 +481,9 @@ stage.addEventListener("pointerup", (event) => {
     lastClickAt = 0;
   } else {
     lastClickAt = now;
+    speak("pat", 330);
     runBehavior("pat", { say: false });
-    say(randomOf(clickLines), "点击反馈", 2400);
+    say(voiceEnabled ? behaviorApi.formatLine("pat") : randomOf(clickLines), "点击反馈", 2400);
   }
 });
 
@@ -453,7 +510,14 @@ window.deepFish.onWake(({ action, awayMs }) => {
 
 window.deepFish.onCommand((command) => {
   if (command === "open-chat") openChat();
-  else runBehavior(command);
+  else if (command === "voice-on" || command === "voice-off") {
+    voiceEnabled = command === "voice-on";
+    speak(null);
+  } else {
+    if (!chatPanel.hidden) closeChat();
+    speak(command);
+    runBehavior(command);
+  }
 });
 
 function applySettings(settings) {
@@ -475,7 +539,7 @@ function scheduleBlink() {
   const delay = 2800 + Math.random() * 4200;
   blinkTimer = setTimeout(() => {
     const busy = drag || !chatPanel.hidden || frameTimer || frameLoopTimer || appRoot.classList.contains("is-walking");
-    if (!busy) {
+    if (!busy && restingFrame() === "neutral") {
       const previousFrame = character.dataset.frame || restingFrame();
       setFrame("blink");
       setTimeout(() => {

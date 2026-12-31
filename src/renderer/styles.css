@@ -305,7 +305,6 @@ button { -webkit-app-region: no-drag; }
 .scene-cry .prop-handkerchief { opacity: 1; transform: scale(1) rotate(9deg); right: 65px; bottom: 94px; width: 34px; height: 26px; border: 2px solid #688bc1; background: white; color: transparent; }
 .scene-price .prop-price { opacity: 1; transform: scale(1); right: 29px; top: 72px; color: #e8b43c; font-size: 48px; font-weight: 800; animation: price-pop .8s ease-out; }
 
-.scene-walk::before,
 .scene-fly::before {
   content: "";
   position: absolute;
@@ -348,8 +347,7 @@ button { -webkit-app-region: no-drag; }
 .pet-app.action-think .character { animation: think 1.2s ease-in-out; }
 .pet-app.action-doze .character { animation: doze 2.4s ease-in-out; }
 .pet-app.action-spin .character { animation: spin 1s cubic-bezier(.2,.8,.2,1); }
-.pet-app.action-walk .character,
-.pet-app.is-walking .character { animation: walk-bob .68s ease-in-out infinite; }
+
 .pet-app.action-wash .character { animation: wash 1s ease-in-out infinite; }
 .pet-app.action-work .character { animation: work 1.7s ease-in-out infinite; }
 .pet-app.action-coffee .character { animation: coffee 1.4s ease-in-out infinite; }
@@ -444,17 +442,17 @@ button { -webkit-app-region: no-drag; }
 @keyframes think { 0%,100% { transform: rotate(0); } 35% { transform: rotate(-4deg) translateX(-3px); } 70% { transform: rotate(3deg) translateX(2px); } }
 @keyframes doze { 0%,100% { transform: rotate(0) translateY(0); } 50% { transform: rotate(5deg) translateY(7px); } }
 @keyframes spin { from { transform: rotate(0); } to { transform: rotate(360deg); } }
-@keyframes walk-bob { 0%,100% { transform: translateY(0) rotate(-.6deg); } 34% { transform: translateY(-2px) rotate(.4deg); } 68% { transform: translateY(-3px) rotate(.7deg); } }
+
 @keyframes wash { 0%,100% { transform: rotate(-2deg) translateX(-2px); } 50% { transform: rotate(3deg) translateX(3px); } }
 @keyframes work { 0%,100% { transform: translateY(0) rotate(0); } 50% { transform: translateY(3px) rotate(-2deg); } }
 @keyframes coffee { 0%,100% { transform: rotate(0); } 35% { transform: rotate(4deg) translateY(-3px); } 70% { transform: rotate(-2deg); } }
 @keyframes toy { 0%,100% { transform: scale(1) rotate(0); } 50% { transform: scale(1.035,.97) rotate(2deg); } }
-@keyframes sit { from { transform: translateY(0) scaleY(1); } to { transform: translateY(28px) scaleY(.91); } }
-@keyframes trip { 0% { transform: rotate(0) translateY(0); } 35% { transform: rotate(14deg) translate(18px,-8px); } 68% { transform: rotate(70deg) translate(42px,22px); } 100% { transform: rotate(82deg) translate(54px,38px); } }
+@keyframes sit { 0% { transform: translateY(-5px); } 65% { transform: translateY(2px); } }
+@keyframes trip { 0% { transform: translate(-6px,-5px); } 45% { transform: rotate(5deg) translateY(3px); } 72% { transform: rotate(-2deg); } }
 @keyframes cry { 0%,100% { transform: translateX(0) translateY(10px); } 25% { transform: translateX(-3px) translateY(12px); } 75% { transform: translateX(3px) translateY(12px); } }
 @keyframes shock { 0%,100% { transform: translate(0,0); } 50% { transform: translate(4px,-3px); } }
-@keyframes fly { 0%,100% { transform: translate(0,0) rotate(0); } 50% { transform: translate(32px,-45px) rotate(8deg); } }
-@keyframes ciallo { 0%,100% { transform: rotate(0) translateY(0); } 45% { transform: rotate(-8deg) translateY(-10px); } }
+@keyframes fly { 0%,100% { transform: translate(0,0) rotate(0); } 50% { transform: translate(4px,-16px) rotate(2deg); } }
+@keyframes ciallo { 0%,100% { transform: rotate(0) translateY(0); } 45% { transform: rotate(-2deg) translateY(-5px); } }
 @keyframes rival { 0%,100% { transform: translateX(0); } 50% { transform: translateX(-5px) rotate(-2deg); } }
 @keyframes panic { 0%,100% { transform: translateX(0); } 50% { transform: translateX(4px); } }
 @keyframes angry { 0%,100% { transform: rotate(0); } 50% { transform: rotate(-3deg) translateY(-2px); } }
@@ -499,4 +497,30 @@ button { -webkit-app-region: no-drag; }
 .frame-mode .sleep-mark,
 .frame-mode .mood {
   display: none;
+}
+
+.pet-app:has(.chat-panel:not([hidden])) { transform: none !important; }
+.chat-panel { grid-template-rows: auto minmax(0,1fr) auto; border-radius: 16px; }
+.chat-log { padding: 18px; }
+.chat-header { padding: 14px 18px; }
+.chat-header strong, .message, .chat-form input { font-size: 18px; }
+.chat-header span { font-size: 14px; }
+.message { padding: 10px 15px; line-height: 1.68; overflow-wrap: anywhere; border-radius: 14px; }
+.chat-form { grid-template-columns: 1fr 46px; padding: 14px; }
+.chat-form input, .chat-form button { height: 46px; border-radius: 12px; }
+.chat-form button { width: 46px; }
+.pet-app.is-walking .character { animation: none; }
+.frame-mode .character:is([data-frame="neutral"],[data-frame="blink"]) {
+  animation: curious 6s ease-in-out infinite;
+  transform-origin: 50% 99%;
+}
+@keyframes curious {
+  0%, 52%, 100% { transform: none; }
+  25% { transform: scaleY(1.009) rotate(-.65deg); }
+  76% { transform: scaleY(1.008) rotate(1.15deg); }
+}
+.pet-app.action-shy .character { animation: shy-bow 1.7s ease-in-out; }
+@keyframes shy-bow {
+  0%,100% { transform: perspective(660px) rotateX(0); }
+  35%,70% { transform: perspective(660px) rotateX(-7deg) rotate(-2deg) translateY(3px); }
 }
