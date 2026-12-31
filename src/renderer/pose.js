@@ -24,20 +24,20 @@ function createPose(canvas, images) {
         ["#15183e","#244686","#65b7f6"].forEach((v,i)=>iris.addColorStop(i/2,v));
         c.fillStyle=iris;
         c.beginPath();
-        c.ellipse(0,0,16.7,19,0,0,Math.PI*2);
+        c.ellipse(0,0,17,19,0,0,Math.PI*2);
         c.fill();
         c.fillStyle="#192b61";
         c.beginPath();
         c.ellipse(0,-1,6,10,0,0,Math.PI*2);
         c.fill();
-        for(const [dx,dy,r,color] of [[-6,-9,5.4,"white"],[7,-6,2.3,"#fff"],[1,14,5,"#aeebff"],[-9,9,1.6,"white"]]){
+        for(const [dx,dy,r,color] of [[-6,-9,5.9,"white"],[7,-6,2.3,"#fff"],[1,14,5,"#aeebff"],[-9,9,1.6,"white"]]){
           c.fillStyle=color;
           c.beginPath(); c.arc(dx,dy,r,0,Math.PI*2); c.fill();
         }
         c.restore();
       }
     }
-    shape("M196 256 Q207 257 218 256 Q219 271 207 271 Q195 271 196 256", "#ee8792", "#9e4e58");
+    shape("M196 256 Q202 259 207 256 Q212 259 218 256 Q217 271 207 271 Q197 271 196 256", "#ee8792", "#9e4e58");
     shape("M200 267 Q207 262 214 267 Q208 275 200 267", "#ffb4af");
     for (const x of [153,263]) {
       const glow = c.createRadialGradient(x,256,0,x,256,17);
@@ -97,43 +97,46 @@ function createPose(canvas, images) {
     }
   }
 
-  function stride(distance, direction) {
-    const phase = distance / 22 * Math.PI;
-    const rise = 3.5*Math.sin(phase)**2;
-    for(const side of [-1,1]){
-      const t = (distance/22 + (side===1?1:0))%2;
-      const swing = t>1;
-      const forward = swing ? -11*Math.cos(Math.PI*(t-1)) : 11-22*t;
-      const lift = swing ? 10*Math.sin(Math.PI*(t-1)) : 0;
-      const depth = side*direction*12 + forward*.28;
-      const perspective = 650/(650-depth);
-      const ankle = 212+side*30;
-      // Solve the knee on a two-link leg in the walking plane, then project the shin.
-      const hipY=398-rise, soleY=477-lift;
-      const span=Math.hypot(forward,soleY-hipY);
-      const bend=Math.sqrt(Math.max(0,43**2-(span/2)**2));
-      const kneeX=ankle+direction*(forward/2+bend*(soleY-hipY)/span);
-      const kneeY=(hipY+soleY)/2-bend*forward/span;
-      c.beginPath();
-      c.moveTo(kneeX,kneeY);
-      c.lineTo(ankle+direction*forward,soleY-6);
-      c.lineWidth=31*perspective;
-      c.strokeStyle="#fed7ca";
-      c.stroke();
+  function stride(distance,direction) {
+    const side=images.profile;
+    if(!side.naturalWidth) return c.drawImage(base,0,0);
+    const phase=distance*Math.PI/44;
+    const rise=4*Math.sin(phase)**2;
+    c.save();
+    c.translate(219,6);
+    c.scale(-direction,1);
+    c.translate(-146,0);
+    // The farther shoe is painted first. Its sole stays planted in world space.
+    for(const leg of [1,0]){
+      const t=(distance/44+leg)%2;
+      const swing=t>1;
+      const x=114+(swing?22*Math.cos(Math.PI*(t-1)):44*t-22);
+      const lift=swing?14*Math.sin(Math.PI*(t-1)):0;
       c.save();
-      c.translate(ankle+direction*forward,477-lift);
-      c.rotate(direction*(swing ? .24*Math.sin(2*Math.PI*t) : 0));
-      c.scale(perspective,perspective);
-      c.drawImage(base,ankle-21,463,42,32,-21,-16,42,33);
+      c.translate(x,459-lift);
+      c.rotate(swing ? .24*Math.sin(2*Math.PI*t):0);
+      if(leg) c.scale(.93,.98);
+      c.beginPath();
+      c.moveTo((114-x)*.55,-41); c.lineTo(-5,-14);
+      c.strokeStyle="#754e62"; c.lineWidth=31; c.stroke();
+      c.strokeStyle="#ffdfd8"; c.lineWidth=28; c.stroke();
+      c.drawImage(side,81,435,60,52,-33,-24,60,52);
       c.restore();
     }
-    c.save();
-    c.translate(212+direction*3,460-rise);
+    c.translate(117,430-rise);
     c.rotate(.009*Math.sin(phase));
-    c.scale(Math.cos(.17 + .016*Math.cos(phase)),1);
-    c.translate(-212,-460);
-    c.drawImage(base,0,0,438,460,0,0,438,460);
-    smile();
+    c.translate(-117,-430);
+    c.clip(new Path2D("M0 0 H344 V450 H170 L146 419 Q117 430 81 432 H0 Z"));
+    c.drawImage(side,0,0);
+    c.restore();
+  }
+
+  function softBrows(){
+    // Confine the brow arcs to the two gaps between locks of fringe.
+    c.save();
+    c.clip(new Path2D("M147 200 L164 171 L173 203 Z M236 201 L239 168 L266 200 Z"));
+    shape("M139 173 H276 V201 H139 Z","#fff0e9");
+    shape("M148 198 Q160 190 173 194 Q159 193 148 198 M237 194 Q248 188 263 198 Q250 193 237 194","#995c62");
     c.restore();
   }
 
@@ -162,7 +165,17 @@ function createPose(canvas, images) {
       return;
     }
     c.drawImage(source,0,0);
-    if(["neutral","blink","claude"].includes(name)) smile(name!=="blink");
+    if(["neutral","blink","shy","claude"].includes(name)){
+      softBrows();
+      smile(name!=="blink" && name!=="shy");
+      for(const x of [147,262]){
+        for(let i=0;i<3;i++){
+          c.beginPath();
+          c.moveTo(x+i*4,253); c.lineTo(x+i*4-2,257);
+          c.strokeStyle="#f18d9488"; c.lineWidth=1.3; c.stroke();
+        }
+      }
+    }
     if(name==="shy") {
       for(const x of [147,265]){
         c.fillStyle="#ff738b55";
@@ -175,7 +188,7 @@ function createPose(canvas, images) {
   }
 
   // Use one head/body ratio for upright poses. Keep the shoe baseline fixed.
-  const upright = new Set(["neutral","blink","shy","walk","claude","ciallo","ciallo-b","feed","coffee","hungry","wash","toy","smug","angry","startle","think","panic","stretch","pressure","price","goAway"]);
+  const upright = new Set(["neutral","blink","shy","claude","ciallo","ciallo-b","feed","coffee","hungry","wash","toy","smug","angry","startle","think","panic","stretch","pressure","price","goAway"]);
   return (name,distance=0,direction=1) => {
     paint(name,distance,direction);
     out.clearRect(0,0,438,495);

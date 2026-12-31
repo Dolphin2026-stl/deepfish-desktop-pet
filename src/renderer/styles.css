@@ -524,3 +524,7 @@ button { -webkit-app-region: no-drag; }
   0%,100% { transform: perspective(660px) rotateX(0); }
   35%,70% { transform: perspective(660px) rotateX(-7deg) rotate(-2deg) translateY(3px); }
 }
+.striker { position:absolute; width:110px; bottom:0; z-index:5; pointer-events:none; animation:strike .48s alternate infinite ease-in-out; }
+.striker.left { left:-10px; }
+.striker.right { right:-10px; animation-delay:-.24s; }
+@keyframes strike { from { transform:rotate(-6deg); } to { transform:translateY(-24px) rotate(6deg); } }

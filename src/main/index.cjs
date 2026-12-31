@@ -18,7 +18,30 @@ let settingsWindow;
 let tray;
 let store;
 let petBoundsBeforeChat;
-let voiceEnabled = true;
+const desktop = require("./desktop.cjs");
+const {changeBond} = require("./bond.cjs");
+let stopWatching;
+function syncWatcher() {
+  stopWatching?.();
+  stopWatching = null;
+  if (!store.data.watchDesktop || process.platform !== "win32") return;
+  try {
+    stopWatching = desktop.watchDesktop(app.getPath("desktop"), (kind,point)=>{
+      if (!petWindow?.isVisible() || lockedAt || petBoundsBeforeChat) return;
+      const item = point && screen.screenToDipPoint(point);
+      let delta = null;
+      if(item){
+        const area=screen.getDisplayNearestPoint(item).workArea;
+        const b=petWindow.getBounds();
+        const side=item.x < area.x+area.width/2 ? 1 : -1;
+        const x=Math.max(area.x,Math.min(area.x+area.width-b.width,item.x+side*176-b.width/2));
+        const y=Math.max(area.y,Math.min(area.y+area.height-b.height,item.y-b.height*.58));
+        delta={x:Math.round(x-b.x),y:Math.round(y-b.y)};
+      }
+      petWindow.webContents.send("desktop-item",{kind,delta});
+    });
+  } catch (err) { console.warn("桌面监听不可用",err.code); }
+}
 let lockedAt = 0;
 let petFixedWindowSize;
 let petRequestedWindowSize = { width: 340, height: 430 };
@@ -150,6 +173,7 @@ function createTray() {
 function showPetMenu() {
   if (!petWindow) return;
   Menu.buildFromTemplate([
+    { label: "好感度  ♥  " + store.data.bond + " / 100", enabled:false },
     { label: "和大肥鱼聊天", click: () => petWindow.webContents.send("pet-command", "open-chat") },
     { label: "喂一碗白饭", click: () => petWindow.webContents.send("pet-command", "feed") },
     { label: "摸摸头", click: () => petWindow.webContents.send("pet-command", "pat") },
@@ -168,10 +192,10 @@ function showPetMenu() {
     },
     { type: "separator" },
     {
-      label: "互动语音", type: "checkbox", checked: voiceEnabled,
+      label: "互动语音", type: "checkbox", checked: store.data.sound,
       click: item => {
-        voiceEnabled = item.checked;
-        petWindow.webContents.send("pet-command", voiceEnabled ? "voice-on" : "voice-off");
+        store.save({sound:item.checked});
+        petWindow.webContents.send("pet-command", item.checked ? "voice-on" : "voice-off");
       }
     },
     {
@@ -191,6 +215,16 @@ function showPetMenu() {
 }
 
 function registerIpc() {
+  ipcMain.handle("pet-bond",(event,action)=>{
+    if (event.sender !== petWindow?.webContents) return;
+    const old=store.data.bond;
+    const value=changeBond(old,action);
+    if(old===value) return;
+    store.data.bond=value;
+    store.save({});
+    if(value===0 && store.data.allowNudge===true && !lockedAt && petWindow.isVisible()) desktop.nudge();
+    return value;
+  });
   ipcMain.on("pet-menu", showPetMenu);
   ipcMain.on("move-pet", (_event, delta) => {
     if (!petWindow || petWindow.isDestroyed()) return;
@@ -225,6 +259,7 @@ function registerIpc() {
   ipcMain.handle("settings:get", () => store.publicValue());
   ipcMain.handle("settings:save", (_event, value) => {
     const saved = store.save(value);
+    syncWatcher();
     petWindow?.setAlwaysOnTop(saved.alwaysOnTop, "floating");
     petWindow?.webContents.send("settings-updated", saved);
     return saved;
@@ -294,6 +329,7 @@ app.whenReady().then(() => {
   createPetWindow();
   createTray();
   registerPowerEvents();
+  syncWatcher();
   petWindow.webContents.once("did-finish-load", () => {
     runSmokeCapture().catch((error) => {
       console.error(`SMOKE_FAILED ${error.stack || error.message}`);
@@ -309,5 +345,6 @@ app.on("activate", () => {
 });
 
 app.on("before-quit", () => {
+  stopWatching?.();
   petWindow?.removeAllListeners("close");
 });

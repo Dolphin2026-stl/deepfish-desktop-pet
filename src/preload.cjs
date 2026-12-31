@@ -8,6 +8,8 @@ function subscribe(channel, callback) {
 
 contextBridge.exposeInMainWorld("deepFish", {
   chatMode: (open) => ipcRenderer.send("chat-mode", open),
+  bond: action => ipcRenderer.invoke("pet-bond", action),
+  onDiscovery: callback => subscribe("desktop-item",callback),
   move: (delta) => ipcRenderer.send("move-pet", delta),
   walkStep: (delta) => ipcRenderer.invoke("walk-pet", delta),
   showMenu: () => ipcRenderer.send("pet-menu"),

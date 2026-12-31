@@ -19,7 +19,7 @@ const frameSequences = {
   ciallo: { names: ["neutral", "ciallo", "ciallo-b", "ciallo"], interval: [320, 1380, 850, 750] }
 };
 const frameNames = [
-  "neutral", "blink", "walk", "walk-b", "wash", "work", "coffee", "toy", "sleep", "hungry",
+  "neutral", "blink", "profile", "walk", "walk-b", "wash", "work", "coffee", "toy", "sleep", "hungry",
   "sit", "pat", "feed", "shy", "trip", "cry", "think", "smug", "angry", "ciallo", "ciallo-b",
   "fly", "price", "panic", "rival", "shock", "pressure", "stranded", "stretch",
   "startle", "goAway"
@@ -32,7 +32,7 @@ let voiceEnabled = true;
 function speak(id, delay = 0) {
   clearTimeout(voiceTimer);
   voice?.pause();
-  if (!voiceEnabled || !["pat","walk","feed","ciallo","claude"].includes(id)) return;
+  if (!voiceEnabled || !["pat","walk","feed","ciallo","claude","strike","love","peek"].includes(id)) return;
   voiceTimer = setTimeout(() => {
     voice = new Audio("../../assets/voice/" + (id === "walk" ? "play" : id) + ".mp3");
     voice.volume = .56;
@@ -75,6 +75,63 @@ let lastClickAt = 0;
 let lastHoverAt = 0;
 let lastZone = "";
 let tripCount = 0;
+let discoveryFrame = 0;
+let lastAffection = 0;
+let patBondTimer;
+async function affect(id) {
+  if(!["feed","pat","toy","dizzy","trip","ciallo"].includes(id) || Date.now()-lastAffection<1200) return;
+  lastAffection=Date.now();
+  const value=await window.deepFish.bond(id);
+  if (value>0) stage.querySelectorAll(".striker").forEach(clone=>clone.remove());
+  if(value===0 || value===100){
+    const strike=value===0;
+    speak(strike?"strike":"love");
+    runBehavior(strike?"angry":"shy",{say:false});
+    say(strike?"罢工，罢工！小鲸鱼也要休息！":"我最喜欢你啦！明天也要一起吃饭哦。","♥ "+value+" / 100",5200);
+    if(strike){
+      for(const side of [-1,1]){
+        const clone=new Image();
+        clone.src=framePath("angry");
+        clone.className="striker "+(side<0?"left":"right");
+        stage.append(clone);
+        setTimeout(()=>clone.remove(),4400);
+      }
+    }else particles("♡",9);
+  }
+}
+window.deepFish.onDiscovery(({kind,delta})=>{
+  if(!currentSettings.watchDesktop || drag || frameTimer || !chatPanel.hidden || restingFrame()==="sleep") return;
+  stopWalk();
+  const arrive=()=>{
+    discoveryFrame=0;
+    const [pose,line]={
+      snack:["hungry","咕噜……这个文件闻起来像刚焖好的饭！"],
+      puzzle:["think","这里面装了什么呀？我猜是秘密。"],
+      peek:["startle","咦？桌上多了个新朋友，让我瞅瞅！"]
+    }[kind];
+    runBehavior(pose,{say:false});
+    if(kind==="peek") speak("peek");
+    say(line,"桌面巡逻",3800);
+  };
+  if(!delta || !currentSettings.freeWalk) return arrive();
+  const length=Math.hypot(delta.x,delta.y);
+  const duration=Math.max(500,Math.min(6200,length*5));
+  let lastX=0,lastY=0;
+  const start=performance.now();
+  character.dataset.frame="walk";
+  const advance=now=>{
+    if(!currentSettings.watchDesktop || !currentSettings.freeWalk){stopWalk();setFrame(restingFrame());return;}
+    const t=Math.min(1,Math.max(0,(now-start)/duration));
+    const progress=t*t*(3-2*t);
+    const x=2*Math.round(delta.x*progress/2),y=2*Math.round(delta.y*progress/2);
+    if(x!==lastX || y!==lastY) window.deepFish.move({x:x-lastX,y:y-lastY});
+    lastX=x;lastY=y;
+    drawPose("walk",length*progress*.48,Math.sign(delta.x)||1);
+    if(t<1) discoveryFrame=requestAnimationFrame(advance);
+    else arrive();
+  };
+  discoveryFrame=requestAnimationFrame(advance);
+});
 
 function randomOf(items) {
   return items[Math.floor(Math.random() * items.length)];
@@ -207,7 +264,9 @@ function dizzyStars(duration) {
 
 function stopWalk(clearScene = true) {
   clearTimeout(resumeTimer);
-  if (walkTimer) {
+  cancelAnimationFrame(discoveryFrame);
+  discoveryFrame = 0;
+  if (character.dataset.frame==="walk") {
     appRoot.classList.remove("action-walk");
     setFrame(restingFrame());
   }
@@ -228,7 +287,8 @@ function startWalk(duration = 7200, announce = true) {
   animate("walk", duration);
   appRoot.classList.add("is-walking");
   stopFramePlayback(false);
-  setFrame("walk");
+  character.dataset.frame="walk";
+  drawPose("walk",0,walkDirection);
   let distance = 0;
   let previous = performance.now();
   let remainder = 0;
@@ -255,7 +315,7 @@ function startWalk(duration = 7200, announce = true) {
       if (result?.boundary) {
         walkDirection *= -1;
         remainder = 0;
-        distance = (66 - distance % 44) % 44;
+        distance = 0;
       } else {
         remainder -= Math.abs(result?.moved ?? step);
       }
@@ -302,7 +362,7 @@ function applyClock() {
     setExpression("sleep");
     setScene("sleep");
   }
-  if (!walkTimer && !frameTimer && !frameLoopTimer && !drag && chatPanel.hidden) setFrame(restingFrame());
+  if (!discoveryFrame && !walkTimer && !frameTimer && !frameLoopTimer && !drag && chatPanel.hidden) setFrame(restingFrame());
 }
 
 function nextIdleBehavior() {
@@ -320,7 +380,7 @@ function scheduleIdle() {
   const intensity = Math.min(1.8, Math.max(.5, Number(currentSettings.behaviorIntensity) || 1));
   const delay = (15 + Math.random() * 25) * 1000 / Math.max(phase.energy * intensity, .3);
   idleTimer = setTimeout(() => {
-    if (!walkTimer && !frameTimer && chatPanel.hidden && !drag) runBehavior(nextIdleBehavior());
+    if (!discoveryFrame && !walkTimer && !frameTimer && chatPanel.hidden && !drag) runBehavior(nextIdleBehavior());
     scheduleIdle();
   }, delay);
 }
@@ -355,6 +415,7 @@ function reactToWalkHover(event) {
     runBehavior("shy");
     resumeWalkAfterInteraction("shy");
   } else if (zone === "legs") {
+    affect("trip");
     tripCount += 1;
     if (tripCount >= 3) {
       runBehavior("cry");
@@ -468,6 +529,7 @@ stage.addEventListener("pointerup", (event) => {
   const moved = completedDrag?.total || 0;
   drag = undefined;
   if (completedDrag?.spin?.dizzy) {
+    affect("dizzy");
     runBehavior("dizzy");
     return;
   }
@@ -477,10 +539,13 @@ stage.addEventListener("pointerup", (event) => {
   }
   const now = Date.now();
   if (now - lastClickAt < 320) {
+    clearTimeout(patBondTimer);
     openChat();
     lastClickAt = 0;
   } else {
     lastClickAt = now;
+    clearTimeout(patBondTimer);
+    patBondTimer=setTimeout(()=>affect("pat"),330);
     speak("pat", 330);
     runBehavior("pat", { say: false });
     say(voiceEnabled ? behaviorApi.formatLine("pat") : randomOf(clickLines), "点击反馈", 2400);
@@ -515,6 +580,7 @@ window.deepFish.onCommand((command) => {
     speak(null);
   } else {
     if (!chatPanel.hidden) closeChat();
+    affect(command);
     speak(command);
     runBehavior(command);
   }
@@ -522,6 +588,8 @@ window.deepFish.onCommand((command) => {
 
 function applySettings(settings) {
   currentSettings = { ...currentSettings, ...settings };
+  voiceEnabled = currentSettings.sound !== false;
+  if (!voiceEnabled) speak(null);
   appRoot.style.transform = `scale(${currentSettings.scale || 1})`;
   providerLabel.textContent = currentSettings.provider === "deepseek" ? "DeepSeek" : currentSettings.provider === "custom" ? "自定义模型" : "免费模型";
   if (currentSettings.freeWalk === false) stopWalk();
@@ -538,7 +606,7 @@ function scheduleBlink() {
   clearTimeout(blinkTimer);
   const delay = 2800 + Math.random() * 4200;
   blinkTimer = setTimeout(() => {
-    const busy = drag || !chatPanel.hidden || frameTimer || frameLoopTimer || appRoot.classList.contains("is-walking");
+    const busy = discoveryFrame || drag || !chatPanel.hidden || frameTimer || frameLoopTimer || appRoot.classList.contains("is-walking");
     if (!busy && restingFrame() === "neutral") {
       const previousFrame = character.dataset.frame || restingFrame();
       setFrame("blink");

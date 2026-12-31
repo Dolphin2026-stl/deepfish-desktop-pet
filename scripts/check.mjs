@@ -5,7 +5,7 @@ import { fileURLToPath } from "node:url";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const required = [
-  ...["claude", "pat", "feed", "ciallo", "play"].map(id => "assets/voice/" + id + ".mp3"),
+  ...["claude", "pat", "feed", "ciallo", "play", "peek", "love", "strike"].map(id => "assets/voice/" + id + ".mp3"),
   "启动大肥鱼.cmd",
   "src/main/index.cjs",
   "src/preload.cjs",
@@ -15,6 +15,7 @@ const required = [
   "src/shared/behaviors.js",
   "src/shared/gesture.js",
   "assets/character.png",
+  "assets/frames/frame-profile.png",
   "assets/frames/frame-neutral.png",
   "assets/frames/frame-blink.png",
   "assets/frames/frame-walk.png",
@@ -57,6 +58,8 @@ for (const relative of required) {
 }
 
 const scripts = [
+  "src/main/bond.cjs",
+  "src/main/desktop.cjs",
   "src/renderer/pose.js",
   "src/main/index.cjs",
   "src/main/settings-store.cjs",

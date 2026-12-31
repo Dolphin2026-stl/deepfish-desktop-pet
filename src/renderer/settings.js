@@ -60,6 +60,8 @@ form.addEventListener("submit", async (event) => {
       clearApiKey: clearKey.checked,
       alwaysOnTop: alwaysOnTop.checked,
       sound: sound.checked,
+      watchDesktop: document.querySelector("#watch-desktop").checked,
+      allowNudge: document.querySelector("#allow-nudge").checked,
       freeWalk: freeWalk.checked,
       interactiveZones: interactiveZones.checked,
       spicyLines: spicyLines.checked,
@@ -81,6 +83,8 @@ window.deepFish.getSettings().then((settings) => {
   model.value = settings.model;
   alwaysOnTop.checked = settings.alwaysOnTop;
   sound.checked = settings.sound;
+  document.querySelector("#watch-desktop").checked = settings.watchDesktop;
+  document.querySelector("#allow-nudge").checked = settings.allowNudge;
   freeWalk.checked = settings.freeWalk;
   interactiveZones.checked = settings.interactiveZones;
   spicyLines.checked = settings.spicyLines;

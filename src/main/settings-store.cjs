@@ -9,6 +9,9 @@ const DEFAULTS = Object.freeze({
   alwaysOnTop: true,
   scale: 1,
   sound: true,
+  watchDesktop: false,
+  allowNudge: false,
+  bond: 50,
   freeWalk: true,
   interactiveZones: true,
   spicyLines: true,
@@ -38,7 +41,7 @@ class SettingsStore {
   save(next) {
     const allowed = [
       "provider", "endpoint", "model", "alwaysOnTop", "scale", "sound",
-      "freeWalk", "interactiveZones", "spicyLines", "behaviorIntensity"
+      "watchDesktop", "allowNudge", "freeWalk", "interactiveZones", "spicyLines", "behaviorIntensity"
     ];
     for (const key of allowed) {
       if (Object.hasOwn(next, key)) this.data[key] = next[key];
